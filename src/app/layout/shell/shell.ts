@@ -34,7 +34,15 @@ export class Shell {
   protected readonly pageTitle = signal('Dashboard');
   protected readonly settingsCurrent = signal(false);
 
-  private readonly masterPaths = ['/products', '/categories', '/units', '/vendors', '/customers', '/accounts'];
+  private readonly masterPaths = [
+    '/products',
+    '/categories',
+    '/units',
+    '/vendors',
+    '/customers',
+    '/accounts',
+    '/payment-parties',
+  ];
   private readonly pageTitles: Record<string, string> = {
     '/settings': 'Settings',
     '/products': 'Products',
@@ -43,6 +51,7 @@ export class Shell {
     '/vendors': 'Vendors',
     '/customers': 'Customers',
     '/accounts': 'Accounts',
+    '/payment-parties': 'Payment Parties',
   };
 
   protected readonly nav: NavItem[] = [

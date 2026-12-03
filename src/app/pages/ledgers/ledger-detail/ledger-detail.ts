@@ -44,6 +44,21 @@ export class LedgerDetail {
     return Number(lines[lines.length - 1].balance || 0);
   });
 
+  protected rowClass(line: LedgerLine): string {
+    switch (line.type.trim().toLowerCase()) {
+      case 'sale':
+        return 'row--sale';
+      case 'receipt':
+        return 'row--receipt';
+      case 'purchase':
+        return 'row--purchase';
+      case 'payment':
+        return 'row--payment';
+      default:
+        return '';
+    }
+  }
+
   protected showDebit(line: LedgerLine): boolean {
     return line.type.trim().toLowerCase() !== 'receipt';
   }

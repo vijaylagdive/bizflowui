@@ -3,13 +3,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { catchError, debounceTime, distinctUntilChanged, EMPTY, map, Observable, of, Subject, switchMap } from 'rxjs';
 import { Account } from '../accounts/account.model';
 import { AccountService } from '../accounts/account.service';
 import { Customer } from '../customers/customer.model';
 import { CustomerService } from '../customers/customer.service';
 import { Vendor } from '../vendors/vendor.model';
 import { VendorService } from '../vendors/vendor.service';
-import { PageResult, monthToDate } from '../../shared/list-page';
+import { ListQuery, PageResult, monthToDate } from '../../shared/list-page';
 import { CashbookEntry } from './cashbook.model';
 import { CashbookService } from './cashbook.service';
 
@@ -50,6 +51,7 @@ export class Cashbook implements OnInit {
   protected readonly totalElements = signal(0);
   protected readonly totalPages = signal(0);
   private suppressPartyReset = false;
+  private readonly search$ = new Subject<void>();
 
   protected readonly filters = this.formBuilder.group({
     fromDate: [this.range.fromDate],
@@ -74,6 +76,25 @@ export class Cashbook implements OnInit {
       }
       this.form.controls.fromTo.setValue(null);
     });
+
+    this.filters.controls.fromTo.valueChanges
+      .pipe(
+        debounceTime(250),
+        map((value) => (value ?? '').trim()),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        this.page.set(0);
+        this.search$.next();
+      });
+
+    this.search$
+      .pipe(
+        switchMap(() => this.fetchPage(true)),
+        takeUntilDestroyed(),
+      )
+      .subscribe((page) => this.applyPage(page));
   }
 
   ngOnInit(): void {
@@ -96,6 +117,14 @@ export class Cashbook implements OnInit {
       next: (vendors) => this.vendors.set(vendors),
       error: () => this.error.set('Could not load vendors.'),
     });
+  }
+
+  protected isPayment(entry: CashbookEntry): boolean {
+    return entry.transactionType.trim().toLowerCase() === 'payment';
+  }
+
+  protected isReceipt(entry: CashbookEntry): boolean {
+    return entry.transactionType.trim().toLowerCase() === 'receipt';
   }
 
   protected partyOptions(): PartyOption[] {
@@ -276,32 +305,38 @@ export class Cashbook implements OnInit {
     return `${start}–${end} of ${total}`;
   }
 
-  private loadEntries(allowStepBack = true): void {
-    const filters = this.filters.getRawValue();
+  private loadEntries(): void {
+    this.search$.next();
+  }
+
+  private fetchPage(allowStepBack: boolean): Observable<PageResult<CashbookEntry>> {
     this.loading.set(true);
-    this.cashbooksApi
-      .getCashbooks({
-        page: this.page(),
-        size: this.pageSize(),
-        fromDate: filters.fromDate,
-        toDate: filters.toDate,
-        transactionType: filters.transactionType,
-        fromTo: filters.fromTo,
-      })
-      .subscribe({
-        next: (page) => {
-          if (allowStepBack && page.content.length === 0 && this.page() > 0) {
-            this.page.update((current) => current - 1);
-            this.loadEntries(false);
-            return;
-          }
-          this.applyPage(page);
-        },
-        error: () => {
-          this.error.set('Could not load cashbook transactions.');
-          this.loading.set(false);
-        },
-      });
+    return this.cashbooksApi.getCashbooks(this.listQuery()).pipe(
+      switchMap((page) => {
+        if (allowStepBack && page.content.length === 0 && this.page() > 0) {
+          this.page.update((current) => current - 1);
+          return this.cashbooksApi.getCashbooks(this.listQuery());
+        }
+        return of(page);
+      }),
+      catchError(() => {
+        this.error.set('Could not load cashbook transactions.');
+        this.loading.set(false);
+        return EMPTY;
+      }),
+    );
+  }
+
+  private listQuery(): ListQuery {
+    const filters = this.filters.getRawValue();
+    return {
+      page: this.page(),
+      size: this.pageSize(),
+      fromDate: filters.fromDate,
+      toDate: filters.toDate,
+      transactionType: filters.transactionType,
+      fromTo: filters.fromTo,
+    };
   }
 
   private applyPage(page: PageResult<CashbookEntry>): void {

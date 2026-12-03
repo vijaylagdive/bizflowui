@@ -1,28 +1,5 @@
 <section class="page">
   <div class="toolbar">
-    <form class="filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
-      <label>
-        From
-        <input type="date" formControlName="fromDate" />
-      </label>
-      <label>
-        To
-        <input type="date" formControlName="toDate" />
-      </label>
-      <label>
-        Type
-        <select formControlName="transactionType">
-          <option value="">All</option>
-          <option value="Receipt">Receipt</option>
-          <option value="Payment">Payment</option>
-        </select>
-      </label>
-      <label>
-        From / to
-        <input type="text" formControlName="fromTo" autocomplete="off" />
-      </label>
-      <button type="submit" class="button" [disabled]="loading()">Apply</button>
-    </form>
     <button type="button" class="button" (click)="openForm()" [disabled]="showForm()">Add transaction</button>
   </div>
 
@@ -85,11 +62,35 @@
     </form>
   }
 
+  <form class="filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
+    <label>
+      From
+      <input type="date" formControlName="fromDate" />
+    </label>
+    <label>
+      To
+      <input type="date" formControlName="toDate" />
+    </label>
+    <label>
+      Type
+      <select formControlName="transactionType">
+        <option value="">All</option>
+        <option value="Receipt">Receipt</option>
+        <option value="Payment">Payment</option>
+      </select>
+    </label>
+    <label>
+      From / to
+      <input type="text" formControlName="fromTo" autocomplete="off" />
+    </label>
+    <button type="submit" class="button" [disabled]="loading()">Apply</button>
+  </form>
+
   @if (error()) {
     <p class="status status--error">{{ error() }}</p>
   }
 
-  @if (loading()) {
+  @if (loading() && entries().length === 0) {
     <p class="status">Loading transactions…</p>
   } @else if (entries().length === 0) {
     <p class="status">No transactions for this filter.</p>
@@ -110,7 +111,7 @@
         </thead>
         <tbody>
           @for (entry of entries(); track entry.id) {
-            <tr>
+            <tr [class.row--payment]="isPayment(entry)" [class.row--receipt]="isReceipt(entry)">
               <td>{{ entry.date | date: 'mediumDate' }}</td>
               <td class="type">{{ entry.transactionType }}</td>
               <td>{{ entry.account }}</td>
@@ -141,7 +142,7 @@
     </div>
   }
 
-  @if (!loading()) {
+  @if (!loading() || entries().length > 0) {
     <div class="pager">
       <p>{{ resultSummary() }}</p>
       <label>

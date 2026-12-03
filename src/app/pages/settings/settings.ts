@@ -15,5 +15,6 @@ export class Settings {
     { label: 'Vendors', path: '/vendors', detail: 'Suppliers and balances' },
     { label: 'Customers', path: '/customers', detail: 'Customers and balances' },
     { label: 'Accounts', path: '/accounts', detail: 'Cash and bank accounts' },
+    { label: 'Payment parties', path: '/payment-parties', detail: 'Customers, vendors, and other payees' },
   ];
 }

@@ -83,6 +83,26 @@ tbody tr + tr td {
   border-top: 1px solid #e2e8f0;
 }
 
+tbody tr.row--sale .type {
+  color: #b91c1c;
+  font-weight: 650;
+}
+
+tbody tr.row--receipt .type {
+  color: #15803d;
+  font-weight: 650;
+}
+
+tbody tr.row--purchase .type {
+  color: #15803d;
+  font-weight: 650;
+}
+
+tbody tr.row--payment .type {
+  color: #b91c1c;
+  font-weight: 650;
+}
+
 .type {
   text-transform: capitalize;
 }

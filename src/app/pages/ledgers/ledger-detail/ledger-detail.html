@@ -30,7 +30,7 @@
           </thead>
           <tbody>
             @for (line of lines(); track line.id) {
-              <tr>
+              <tr [class]="rowClass(line)">
                 <td>{{ line.date | date: 'mediumDate' }}</td>
                 <td class="type">{{ line.type }}</td>
                 <td>{{ line.reference }}</td>

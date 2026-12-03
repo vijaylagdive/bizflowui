@@ -102,6 +102,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/accounts/accounts').then((m) => m.Accounts),
       },
       {
+        path: 'payment-parties',
+        title: 'Payment Parties',
+        loadComponent: () =>
+          import('./pages/payment-parties/payment-party').then((m) => m.PaymentParty),
+      },
+      {
         path: 'cashbook',
         title: 'Cashbook',
         loadComponent: () => import('./pages/cashbook/cashbook').then((m) => m.Cashbook),

@@ -7,10 +7,8 @@
 
 .toolbar {
   display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
+  align-items: center;
+  justify-content: end;
 }
 
 .filters,
@@ -18,6 +16,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
+  justify-content: end;
   gap: 0.75rem;
 }
 
@@ -179,6 +178,24 @@ th {
 
 tbody tr + tr td {
   border-top: 1px solid #e2e8f0;
+}
+
+tbody tr.row--receipt td {
+  background: #f0fdf4;
+}
+
+tbody tr.row--payment td {
+  background: #fef2f2;
+}
+
+tbody tr.row--receipt .type {
+  color: #15803d;
+  font-weight: 650;
+}
+
+tbody tr.row--payment .type {
+  color: #b91c1c;
+  font-weight: 650;
 }
 
 .type {
