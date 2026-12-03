@@ -1,1 +1,26 @@
-<section class="page"></section>
+<section class="page">
+  @if (loading()) {
+    <p class="status">Loading dashboard…</p>
+  } @else if (error()) {
+    <p class="status status--error">{{ error() }}</p>
+  } @else if (summary(); as figures) {
+    <div class="cards">
+      <article class="card">
+        <p class="card__label">Available cash</p>
+        <p class="card__value">{{ figures.availableCash | number: '1.2-2' }}</p>
+      </article>
+      <article class="card">
+        <p class="card__label">Total receivables</p>
+        <p class="card__value">{{ figures.totalReceivables | number: '1.2-2' }}</p>
+      </article>
+      <article class="card">
+        <p class="card__label">Total payables</p>
+        <p class="card__value">{{ figures.totalPayables | number: '1.2-2' }}</p>
+      </article>
+      <article class="card">
+        <p class="card__label">Stock value</p>
+        <p class="card__value">{{ figures.stockValue | number: '1.2-2' }}</p>
+      </article>
+    </div>
+  }
+</section>
