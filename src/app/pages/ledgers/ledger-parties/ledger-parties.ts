@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { VendorLedgerService } from '../vendor-ledger/vendor-ledger.service';
 import { CustomerLedgerService } from '../customer-ledger/customer-ledger.service';
+import { downloadLedgerCsv, downloadLedgerPdf } from './ledger-parties.export';
 
 interface PartyRow {
   id: number;
@@ -26,6 +27,7 @@ export class LedgerParties {
   protected readonly parties = signal<PartyRow[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  protected readonly downloadOpen = signal(false);
   protected readonly totalAmount = computed(() =>
     this.parties().reduce((sum, row) => sum + Number(row.currentBalance || 0), 0),
   );
@@ -35,8 +37,30 @@ export class LedgerParties {
     this.route.data.pipe(takeUntilDestroyed()).subscribe((data) => {
       const party = data['party'] === 'customer' ? 'customer' : 'vendor';
       this.party.set(party);
+      this.downloadOpen.set(false);
       this.load(party);
     });
+  }
+
+  protected toggleDownload(): void {
+    this.downloadOpen.update((open) => !open);
+  }
+
+  protected download(format: 'pdf' | 'csv'): void {
+    this.downloadOpen.set(false);
+    const vendor = this.party() === 'vendor';
+    const nameHeader = vendor ? 'Vendor Name' : 'Customer Name';
+    const amountHeader = vendor ? 'Payable' : 'Receivable';
+    const filename = vendor ? 'vendor-ledgers' : 'customer-ledgers';
+    const rows = this.parties().map((row) => ({
+      name: row.name,
+      amount: Number(row.currentBalance || 0),
+    }));
+    if (format === 'csv') {
+      downloadLedgerCsv(`${filename}.csv`, nameHeader, amountHeader, rows);
+      return;
+    }
+    downloadLedgerPdf(`${filename}.pdf`, vendor ? 'Vendor ledgers' : 'Customer ledgers', nameHeader, amountHeader, rows);
   }
 
   private load(party: 'vendor' | 'customer'): void {

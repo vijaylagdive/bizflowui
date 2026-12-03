@@ -1,0 +1,120 @@
+export interface LedgerExportRow {
+  name: string;
+  amount: number;
+}
+
+export function downloadLedgerCsv(filename: string, nameHeader: string, amountHeader: string, rows: LedgerExportRow[]): void {
+  const lines = [
+    `${csvCell(nameHeader)},${csvCell(amountHeader)}`,
+    ...rows.map((row) => `${csvCell(row.name)},${row.amount.toFixed(2)}`),
+  ];
+  saveFile(new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), filename);
+}
+
+export function downloadLedgerPdf(
+  filename: string,
+  title: string,
+  nameHeader: string,
+  amountHeader: string,
+  rows: LedgerExportRow[],
+): void {
+  const pageWidth = 595;
+  const pageHeight = 842;
+  const margin = 48;
+  const pages: string[][] = [];
+  let commands: string[] = [];
+  let y = 0;
+
+  const write = (value: string, x: number, size: number) => {
+    commands.push(`BT /F1 ${size} Tf ${x} ${y} Td (${escapePdf(value)}) Tj ET`);
+  };
+  const startPage = () => {
+    commands = [];
+    y = pageHeight - margin;
+    write(title, margin, 16);
+    y -= 28;
+    write(nameHeader, margin, 11);
+    write(amountHeader, pageWidth - margin - 90, 11);
+    y -= 10;
+    commands.push(`${margin} ${y} m ${pageWidth - margin} ${y} l S`);
+    y -= 22;
+  };
+
+  startPage();
+  for (const row of rows) {
+    if (y < margin) {
+      pages.push(commands);
+      startPage();
+    }
+    write(row.name, margin, 11);
+    write(formatAmount(row.amount), pageWidth - margin - 90, 11);
+    y -= 18;
+  }
+  pages.push(commands);
+  saveFile(new Blob([buildPdf(pages, pageWidth, pageHeight)], { type: 'application/pdf' }), filename);
+}
+
+function formatAmount(amount: number): string {
+  return amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function csvCell(value: string): string {
+  const text = value.replaceAll('"', '""');
+  return /[",\r\n]/.test(text) ? `"${text}"` : text;
+}
+
+function escapePdf(value: string): string {
+  return [...value]
+    .map((char) => (char.charCodeAt(0) > 255 ? '?' : char))
+    .join('')
+    .replaceAll('\\', '\\\\')
+    .replaceAll('(', '\\(')
+    .replaceAll(')', '\\)');
+}
+
+function buildPdf(pages: string[][], pageWidth: number, pageHeight: number): string {
+  const objects: string[] = [];
+  const pageIds: number[] = [];
+  let nextId = 3;
+  const fontId = 3 + pages.length * 2;
+  for (const commands of pages) {
+    const contentId = nextId++;
+    const pageId = nextId++;
+    pageIds.push(pageId);
+    const stream = commands.join('\n');
+    objects.push(`${contentId} 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`);
+    objects.push(
+      `${pageId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Contents ${contentId} 0 R /Resources << /Font << /F1 ${fontId} 0 R >> >> >>\nendobj\n`,
+    );
+  }
+  const kids = pageIds.map((id) => `${id} 0 R`).join(' ');
+  const all = [
+    '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
+    `2 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${pageIds.length} >>\nendobj\n`,
+    ...objects,
+    `${fontId} 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n`,
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  for (const object of all) {
+    offsets.push(pdf.length);
+    pdf += object;
+  }
+  const xref = pdf.length;
+  pdf += `xref\n0 ${all.length + 1}\n`;
+  pdf += '0000000000 65535 f \n';
+  for (let index = 1; index < offsets.length; index += 1) {
+    pdf += `${String(offsets[index]).padStart(10, '0')} 00000 n \n`;
+  }
+  pdf += `trailer\n<< /Size ${all.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return pdf;
+}
+
+function saveFile(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}

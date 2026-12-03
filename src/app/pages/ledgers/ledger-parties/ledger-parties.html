@@ -1,8 +1,32 @@
 <section class="page">
   @if (!loading() && !error()) {
     <div class="summary">
-      <p class="summary__label">{{ party() === 'vendor' ? 'Total payables' : 'Total receivables' }}</p>
-      <p class="summary__value">{{ totalAmount() | number: '1.2-2' }}</p>
+      <div class="summary__text">
+        <p class="summary__label">{{ party() === 'vendor' ? 'Total payables' : 'Total receivables' }}</p>
+        <p class="summary__value">{{ totalAmount() | number: '1.2-2' }}</p>
+      </div>
+      <div class="download">
+        <button
+          type="button"
+          class="download__button"
+          aria-label="Download"
+          [attr.aria-expanded]="downloadOpen()"
+          (click)="toggleDownload()"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M12 4v10" />
+            <path d="m8 10 4 4 4-4" />
+            <path d="M5 18h14" />
+          </svg>
+        </button>
+        @if (downloadOpen()) {
+          <button type="button" class="download__backdrop" aria-label="Close download menu" (click)="downloadOpen.set(false)"></button>
+          <div class="download__menu" role="menu">
+            <button type="button" role="menuitem" (click)="download('pdf')">PDF</button>
+            <button type="button" role="menuitem" (click)="download('csv')">CSV</button>
+          </div>
+        }
+      </div>
     </div>
   }
 
