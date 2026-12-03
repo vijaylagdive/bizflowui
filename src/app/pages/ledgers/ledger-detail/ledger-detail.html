@@ -6,7 +6,13 @@
   } @else if (error()) {
     <p class="status status--error">{{ error() }}</p>
   } @else {
-    <h2>{{ partyName() }}</h2>
+    <header class="heading">
+      <h2>{{ partyName() }}</h2>
+      <p class="heading__amount">
+        <span>{{ party() === 'vendor' ? 'Payable' : 'Receivable' }}</span>
+        {{ outstanding() | number: '1.2-2' }}
+      </p>
+    </header>
     @if (lines().length === 0) {
       <p class="status">No ledger entries for this {{ party() }}.</p>
     } @else {

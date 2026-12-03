@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { VendorLedgerService } from '../vendor-ledger/vendor-ledger.service';
@@ -26,6 +26,9 @@ export class LedgerParties {
   protected readonly parties = signal<PartyRow[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  protected readonly totalAmount = computed(() =>
+    this.parties().reduce((sum, row) => sum + Number(row.currentBalance || 0), 0),
+  );
   private loadId = 0;
 
   constructor() {
@@ -47,11 +50,13 @@ export class LedgerParties {
             return;
           }
           this.parties.set(
-            vendors.map((vendor) => ({
-              id: vendor.vendorId,
-              name: vendor.vendorName,
-              currentBalance: vendor.balance,
-            })),
+            this.uniqueParties(
+              vendors.map((vendor) => ({
+                id: vendor.vendorId,
+                name: vendor.vendorName,
+                currentBalance: vendor.balance,
+              })),
+            ),
           );
           this.loading.set(false);
         },
@@ -72,11 +77,13 @@ export class LedgerParties {
           return;
         }
         this.parties.set(
-          customers.map((customer) => ({
-            id: customer.customerId,
-            name: customer.customerName,
-            currentBalance: customer.balance,
-          })),
+          this.uniqueParties(
+            customers.map((customer) => ({
+              id: customer.customerId,
+              name: customer.customerName,
+              currentBalance: customer.balance,
+            })),
+          ),
         );
         this.loading.set(false);
       },
@@ -88,5 +95,13 @@ export class LedgerParties {
         this.loading.set(false);
       },
     });
+  }
+
+  private uniqueParties(rows: PartyRow[]): PartyRow[] {
+    const byId = new Map<number, PartyRow>();
+    for (const row of rows) {
+      byId.set(row.id, row);
+    }
+    return [...byId.values()];
   }
 }

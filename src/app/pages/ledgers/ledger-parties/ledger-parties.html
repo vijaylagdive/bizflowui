@@ -1,4 +1,11 @@
 <section class="page">
+  @if (!loading() && !error()) {
+    <div class="summary">
+      <p class="summary__label">{{ party() === 'vendor' ? 'Total payables' : 'Total receivables' }}</p>
+      <p class="summary__value">{{ totalAmount() | number: '1.2-2' }}</p>
+    </div>
+  }
+
   @if (loading()) {
     <p class="status">Loading {{ party() === 'vendor' ? 'vendors' : 'customers' }}…</p>
   } @else if (error()) {

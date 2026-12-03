@@ -1,5 +1,5 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { combineLatest, forkJoin, map, of, switchMap } from 'rxjs';
@@ -36,6 +36,13 @@ export class LedgerDetail {
   protected readonly lines = signal<LedgerLine[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  protected readonly outstanding = computed(() => {
+    const lines = this.lines();
+    if (lines.length === 0) {
+      return 0;
+    }
+    return Number(lines[lines.length - 1].balance || 0);
+  });
 
   protected showDebit(line: LedgerLine): boolean {
     return line.type.trim().toLowerCase() !== 'receipt';
