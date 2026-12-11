@@ -1,5 +1,6 @@
 <section class="page">
   <form class="filters" [formGroup]="filters" (ngSubmit)="applyFilters()">
+    <a class="button filters__create" routerLink="/purchase/create">Create Purchase Order</a>
     <label>
       From
       <input type="date" formControlName="fromDate" />
@@ -75,7 +76,8 @@
                       <th>Product</th>
                       <th class="num">Qty</th>
                       <th>Unit</th>
-                      <th class="num">Rate</th>
+                      <th class="num">Rate (including GST)</th>
+                      <th class="num">Rate (excluding GST)</th>
                       <th class="num">Amount</th>
                     </tr>
                   </thead>
@@ -86,6 +88,7 @@
                         <td class="num">{{ item.qty | number: '1.0-3' }}</td>
                         <td>{{ item.unit }}</td>
                         <td class="num">{{ item.rate | number: '1.2-2' }}</td>
+                        <td class="num">{{ item.rateExcludingGst | number: '1.2-2' }}</td>
                         <td class="num">{{ item.totalAmount | number: '1.2-2' }}</td>
                       </tr>
                     }

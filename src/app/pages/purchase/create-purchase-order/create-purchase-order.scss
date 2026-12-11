@@ -40,8 +40,13 @@
 }
 
 .item {
-  grid-template-columns: 1.5fr 0.65fr 0.9fr 0.7fr 0.65fr 0.8fr auto;
+  grid-template-columns: 1.4fr 0.6fr 0.75fr 0.9fr 0.9fr 0.65fr 0.75fr auto;
   align-items: end;
+}
+
+input[readonly] {
+  background: #f8fafc;
+  color: #334155;
 }
 
 .item + .item {

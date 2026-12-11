@@ -133,25 +133,30 @@ export class CreateSalesOrder implements OnInit {
     }
   }
 
+  protected rateExcludingGst(index: number): string {
+    const rate = this.lineFigures(index).exclusiveRate;
+    return rate === null ? '' : rate.toFixed(2);
+  }
+
   protected lineAmount(index: number): number {
-    return this.lineTax(index).taxable;
+    return this.lineFigures(index).amount;
   }
 
   protected subtotal(): number {
     return this.roundMoney(
-      this.items.controls.reduce((sum, _, index) => sum + this.lineTax(index).taxable, 0),
+      this.items.controls.reduce((sum, _, index) => sum + this.lineFigures(index).taxable, 0),
     );
   }
 
   protected cgstTotal(): number {
     return this.roundMoney(
-      this.items.controls.reduce((sum, _, index) => sum + this.lineTax(index).cgst, 0),
+      this.items.controls.reduce((sum, _, index) => sum + this.lineFigures(index).cgst, 0),
     );
   }
 
   protected sgstTotal(): number {
     return this.roundMoney(
-      this.items.controls.reduce((sum, _, index) => sum + this.lineTax(index).sgst, 0),
+      this.items.controls.reduce((sum, _, index) => sum + this.lineFigures(index).sgst, 0),
     );
   }
 
@@ -334,14 +339,31 @@ export class CreateSalesOrder implements OnInit {
     });
   }
 
-  private lineTax(index: number): { taxable: number; cgst: number; sgst: number } {
+  private lineFigures(index: number): {
+    exclusiveRate: number | null;
+    amount: number;
+    taxable: number;
+    cgst: number;
+    sgst: number;
+  } {
     const item = this.items.at(index).getRawValue();
-    const taxable = this.roundMoney(
-      (Number(item.rate ?? 0) - Number(item.discount ?? 0)) * Number(item.qty ?? 0),
-    );
-    const gst = this.roundMoney((taxable * this.gstPercentFor(item.productId)) / 100);
+    const inclusive = Number(item.rate ?? 0);
+    const discount = Number(item.discount ?? 0);
+    const qty = Number(item.qty ?? 0);
+    const gstPercent = this.gstPercentFor(item.productId);
+    const hasRate = item.rate !== null && item.rate !== undefined && Number.isFinite(inclusive);
+    const exclusiveRate = hasRate ? this.roundMoney(inclusive / (1 + gstPercent / 100)) : null;
+    const exclusive = exclusiveRate ?? 0;
+    const taxable = this.roundMoney((exclusive - discount) * qty);
+    const gst = this.roundMoney((taxable * gstPercent) / 100);
     const cgst = this.roundMoney(gst / 2);
-    return { taxable, cgst, sgst: this.roundMoney(gst - cgst) };
+    return {
+      exclusiveRate,
+      amount: this.roundMoney((inclusive - discount) * qty),
+      taxable,
+      cgst,
+      sgst: this.roundMoney(gst - cgst),
+    };
   }
 
   private gstPercentFor(productId: number | null): number {
@@ -379,9 +401,10 @@ export class CreateSalesOrder implements OnInit {
         qty: Number(item.qty),
         unit: item.unit?.trim() ?? '',
         rate: Number(item.rate),
+        rateExcludingGst: this.lineFigures(index).exclusiveRate ?? 0,
         discount: Number(item.discount ?? 0),
         gstPercent: this.gstPercentFor(item.productId),
-        totalAmount: this.lineTax(index).taxable,
+        totalAmount: this.lineFigures(index).amount,
       })),
     };
   }

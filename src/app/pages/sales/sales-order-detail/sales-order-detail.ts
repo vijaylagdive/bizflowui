@@ -78,6 +78,15 @@ export class SalesOrderDetail implements OnInit {
     return Number(item.discount ?? 0);
   }
 
+  protected rateExcludingGst(item: SalesOrderItem): number {
+    const stored = Number(item.rateExcludingGst ?? 0);
+    if (stored > 0) {
+      return stored;
+    }
+    const gstPercent = Number(item.gstPercent ?? 0);
+    return this.roundMoney(Number(item.rate ?? 0) / (1 + gstPercent / 100));
+  }
+
   protected lineAmount(item: SalesOrderItem): number {
     return this.roundMoney(Number(item.totalAmount ?? 0));
   }
@@ -87,7 +96,7 @@ export class SalesOrderDetail implements OnInit {
     if (!order) {
       return 0;
     }
-    return this.roundMoney(order.items.reduce((sum, item) => sum + this.lineAmount(item), 0));
+    return this.roundMoney(order.items.reduce((sum, item) => sum + this.taxableAmount(item), 0));
   }
 
   protected cgstTotal(): number {
@@ -161,12 +170,18 @@ export class SalesOrderDetail implements OnInit {
     let cgst = 0;
     let sgst = 0;
     for (const item of order.items) {
-      const gst = this.roundMoney((this.lineAmount(item) * Number(item.gstPercent ?? 0)) / 100);
+      const gst = this.roundMoney((this.taxableAmount(item) * Number(item.gstPercent ?? 0)) / 100);
       const half = this.roundMoney(gst / 2);
       cgst += half;
       sgst += this.roundMoney(gst - half);
     }
     return { cgst: this.roundMoney(cgst), sgst: this.roundMoney(sgst) };
+  }
+
+  private taxableAmount(item: SalesOrderItem): number {
+    return this.roundMoney(
+      (this.rateExcludingGst(item) - Number(item.discount ?? 0)) * Number(item.qty ?? 0),
+    );
   }
 
   private grossBeforeRound(): number {

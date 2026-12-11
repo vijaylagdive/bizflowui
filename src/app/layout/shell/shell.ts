@@ -14,6 +14,7 @@ interface NavItem {
   label: string;
   icon: string;
   path?: string;
+  exact?: boolean;
   group?: string;
   children?: NavChild[];
 }
@@ -56,24 +57,8 @@ export class Shell {
 
   protected readonly nav: NavItem[] = [
     { label: 'Dashboard', icon: 'dashboard', path: '/dashboard' },
-    {
-      label: 'Purchase',
-      icon: 'purchase',
-      group: 'purchase',
-      children: [
-        { label: 'Purchase Orders', path: '/purchase/orders' },
-        { label: 'Create Purchase Order', path: '/purchase/create' },
-      ],
-    },
-    {
-      label: 'Sales',
-      icon: 'sales',
-      group: 'sales',
-      children: [
-        { label: 'Sales Orders', path: '/sales/orders' },
-        { label: 'Create Sales Order', path: '/sales/create' },
-      ],
-    },
+    { label: 'Purchase', icon: 'purchase', path: '/purchase/orders', exact: false },
+    { label: 'Sales', icon: 'sales', path: '/sales/orders', exact: false },
     { label: 'Inventory', icon: 'inventory', path: '/inventory' },
     { label: 'Cashbook', icon: 'cashbook', path: '/cashbook' },
     {
@@ -143,14 +128,27 @@ export class Shell {
     this.pageTitle.set(this.titleFor(path));
     this.openGroups.update((groups) => ({
       ...groups,
-      purchase: groups['purchase'] || path.startsWith('/purchase'),
-      sales: groups['sales'] || path.startsWith('/sales'),
       ledgers: groups['ledgers'] || path.startsWith('/ledgers'),
     }));
     this.settingsCurrent.set(path === '/settings' || this.masterPaths.some((item) => path.startsWith(item)));
   }
 
   private titleFor(path: string): string {
+    if (path === '/purchase/orders') {
+      return 'Purchase Orders';
+    }
+    if (path === '/purchase/create') {
+      return 'Create Purchase Order';
+    }
+    if (/^\/purchase\/orders\/\d+\/edit$/.test(path)) {
+      return 'Edit Purchase Order';
+    }
+    if (path === '/sales/orders') {
+      return 'Sales Orders';
+    }
+    if (path === '/sales/create') {
+      return 'Create Sales Order';
+    }
     for (const item of this.nav) {
       if (item.path === path) {
         return item.label;

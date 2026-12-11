@@ -54,6 +54,84 @@ export function downloadLedgerPdf(
   saveFile(new Blob([buildPdf(pages, pageWidth, pageHeight)], { type: 'application/pdf' }), filename);
 }
 
+export interface LedgerDetailExportRow {
+  date: string;
+  type: string;
+  reference: string;
+  debit: number;
+  credit: number;
+  balance: number;
+}
+
+export function downloadLedgerDetailCsv(
+  filename: string,
+  referenceHeader: string,
+  rows: LedgerDetailExportRow[],
+): void {
+  const lines = [
+    ['Date', 'Type', referenceHeader, 'Debit', 'Credit', 'Balance'].map(csvCell).join(','),
+    ...rows.map((row) =>
+      [row.date, row.type, row.reference, row.debit.toFixed(2), row.credit.toFixed(2), row.balance.toFixed(2)]
+        .map(csvCell)
+        .join(','),
+    ),
+  ];
+  saveFile(new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), filename);
+}
+
+export function downloadLedgerDetailPdf(
+  filename: string,
+  title: string,
+  subtitle: string,
+  referenceHeader: string,
+  rows: LedgerDetailExportRow[],
+): void {
+  const pageWidth = 842;
+  const pageHeight = 595;
+  const margin = 40;
+  const columns = [margin, 125, 230, 430, 545, 660];
+  const headers = ['Date', 'Type', referenceHeader, 'Debit', 'Credit', 'Balance'];
+  const pages: string[][] = [];
+  let commands: string[] = [];
+  let y = 0;
+
+  const write = (value: string, x: number, size: number) => {
+    commands.push(`BT /F1 ${size} Tf ${x} ${y} Td (${escapePdf(value)}) Tj ET`);
+  };
+  const header = () => {
+    commands = [];
+    y = pageHeight - margin;
+    write(title, margin, 16);
+    y -= 22;
+    write(subtitle, margin, 11);
+    y -= 24;
+    headers.forEach((label, index) => write(label, columns[index], 10));
+    y -= 8;
+    commands.push(`${margin} ${y} m ${pageWidth - margin} ${y} l S`);
+    y -= 18;
+  };
+
+  header();
+  for (const row of rows) {
+    if (y < margin) {
+      pages.push(commands);
+      header();
+    }
+    const values = [
+      row.date,
+      row.type,
+      row.reference,
+      formatAmount(row.debit),
+      formatAmount(row.credit),
+      formatAmount(row.balance),
+    ];
+    values.forEach((value, index) => write(value, columns[index], 10));
+    y -= 16;
+  }
+  pages.push(commands);
+  saveFile(new Blob([buildPdf(pages, pageWidth, pageHeight)], { type: 'application/pdf' }), filename);
+}
+
 function formatAmount(amount: number): string {
   return amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }

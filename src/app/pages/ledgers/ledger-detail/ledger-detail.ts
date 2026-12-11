@@ -6,6 +6,7 @@ import { combineLatest, forkJoin, map, of, switchMap } from 'rxjs';
 import { CustomerService } from '../../customers/customer.service';
 import { VendorService } from '../../vendors/vendor.service';
 import { CustomerLedgerService } from '../customer-ledger/customer-ledger.service';
+import { downloadLedgerDetailCsv, downloadLedgerDetailPdf } from '../ledger-parties/ledger-parties.export';
 import { VendorLedgerService } from '../vendor-ledger/vendor-ledger.service';
 
 interface LedgerLine {
@@ -36,6 +37,7 @@ export class LedgerDetail {
   protected readonly lines = signal<LedgerLine[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  protected readonly downloadOpen = signal(false);
   protected readonly outstanding = computed(() => {
     const lines = this.lines();
     if (lines.length === 0) {
@@ -67,6 +69,38 @@ export class LedgerDetail {
     return line.type.trim().toLowerCase() !== 'sale';
   }
 
+  protected toggleDownload(): void {
+    this.downloadOpen.update((open) => !open);
+  }
+
+  protected download(format: 'pdf' | 'csv'): void {
+    this.downloadOpen.set(false);
+    const vendor = this.party() === 'vendor';
+    const referenceHeader = vendor ? 'Purchase order' : 'Sales order';
+    const slug = this.fileSlug(this.partyName());
+    const filename = `${vendor ? 'vendor' : 'customer'}-ledger-${slug}`;
+    const rows = this.lines().map((line) => ({
+      date: this.formatDate(line.date),
+      type: line.type,
+      reference: line.reference ?? '',
+      debit: Number(line.debit || 0),
+      credit: Number(line.credit || 0),
+      balance: Number(line.balance || 0),
+    }));
+    if (format === 'csv') {
+      downloadLedgerDetailCsv(`${filename}.csv`, referenceHeader, rows);
+      return;
+    }
+    const amountLabel = vendor ? 'Payable' : 'Receivable';
+    downloadLedgerDetailPdf(
+      `${filename}.pdf`,
+      vendor ? 'Vendor ledger' : 'Customer ledger',
+      `${this.partyName()}    ${amountLabel} ${this.outstanding().toFixed(2)}`,
+      referenceHeader,
+      rows,
+    );
+  }
+
   constructor() {
     combineLatest([this.route.data, this.route.paramMap])
       .pipe(
@@ -74,6 +108,7 @@ export class LedgerDetail {
           const party = data['party'] === 'customer' ? 'customer' : 'vendor';
           const partyId = Number(params.get('partyId'));
           this.party.set(party);
+          this.downloadOpen.set(false);
           this.loading.set(true);
           this.error.set(null);
           this.partyName.set('');
@@ -147,5 +182,23 @@ export class LedgerDetail {
           this.loading.set(false);
         },
       });
+  }
+
+  private formatDate(value: string): string {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+    if (!match) {
+      return value;
+    }
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${Number(match[3])} ${months[Number(match[2]) - 1]} ${match[1]}`;
+  }
+
+  private fileSlug(name: string): string {
+    const slug = name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    return slug || 'ledger';
   }
 }

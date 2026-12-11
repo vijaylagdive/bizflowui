@@ -73,8 +73,12 @@
             </select>
           </label>
           <label>
-            Rate
+            Rate (including GST)
             <input type="number" formControlName="rate" min="0" step="0.01" />
+          </label>
+          <label>
+            Rate (excluding GST)
+            <input type="number" [value]="rateExcludingGst($index)" readonly tabindex="-1" />
           </label>
           <label>
             Discount

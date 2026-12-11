@@ -3,6 +3,7 @@ export interface CreatePurchaseOrderItem {
   qty: number;
   unit: string;
   rate: number;
+  rateExcludingGst?: number;
   discount: number;
   gstPercent: number;
   totalAmount: number;
@@ -26,6 +27,7 @@ export interface PurchaseOrderItem {
   purchaseOrderId: number;
   qty: number;
   rate: number;
+  rateExcludingGst?: number;
   discount?: number;
   totalAmount: number;
   unit: string;

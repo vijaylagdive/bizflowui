@@ -44,7 +44,7 @@
             class="nav-link"
             [routerLink]="item.path"
             routerLinkActive="is-active"
-            [routerLinkActiveOptions]="{ exact: true }"
+            [routerLinkActiveOptions]="{ exact: item.exact !== false }"
           >
             <span class="nav-link__icon" aria-hidden="true">
               <ng-container [ngTemplateOutlet]="icon" [ngTemplateOutletContext]="{ name: item.icon }" />
