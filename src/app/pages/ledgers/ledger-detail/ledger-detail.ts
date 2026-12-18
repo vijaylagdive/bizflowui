@@ -162,6 +162,7 @@ export class LedgerDetail {
         accountId: Number(value.accountId),
         fromTo: this.partyName(),
         partyId,
+        partySource: this.party() === 'vendor' ? 'vendor' : 'customer',
         amount: Number(value.amount),
         remark: value.remark?.trim() ?? '',
       })

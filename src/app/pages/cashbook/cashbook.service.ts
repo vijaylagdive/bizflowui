@@ -2,11 +2,15 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { ListQuery, PageResult, listParams, readPage } from '../../shared/list-page';
-import { CashbookBalance, CashbookEntry, CreateCashbookRequest } from './cashbook.model';
+import { CashbookBalance, CashbookEntry, CashbookParty, CreateCashbookRequest } from './cashbook.model';
 
 @Injectable({ providedIn: 'root' })
 export class CashbookService {
   private readonly http = inject(HttpClient);
+
+  getParties(): Observable<CashbookParty[]> {
+    return this.http.get<CashbookParty[]>('/api/cashbook-parties');
+  }
 
   getAvailableCash(): Observable<CashbookBalance> {
     return this.http.get<CashbookBalance>('/api/cashbooks/balance');

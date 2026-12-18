@@ -6,18 +6,16 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, debounceTime, distinctUntilChanged, EMPTY, map, Observable, of, Subject, switchMap } from 'rxjs';
 import { Account } from '../accounts/account.model';
 import { AccountService } from '../accounts/account.service';
-import { Customer } from '../customers/customer.model';
-import { CustomerService } from '../customers/customer.service';
-import { Vendor } from '../vendors/vendor.model';
-import { VendorService } from '../vendors/vendor.service';
 import { ListQuery, PageResult, monthToDate } from '../../shared/list-page';
-import { CashbookEntry } from './cashbook.model';
+import { CashbookEntry, CashbookParty } from './cashbook.model';
 import { CashbookService } from './cashbook.service';
 
 interface PartyOption {
   value: string;
   label: string;
+  name: string;
   partyId: number | null;
+  source: string | null;
 }
 
 @Component({
@@ -30,16 +28,13 @@ export class Cashbook implements OnInit {
   private readonly formBuilder = inject(FormBuilder);
   private readonly cashbooksApi = inject(CashbookService);
   private readonly accountsApi = inject(AccountService);
-  private readonly customersApi = inject(CustomerService);
-  private readonly vendorsApi = inject(VendorService);
 
   private readonly range = monthToDate();
 
   protected readonly entries = signal<CashbookEntry[]>([]);
   protected readonly availableCash = signal(0);
   protected readonly accounts = signal<Account[]>([]);
-  protected readonly customers = signal<Customer[]>([]);
-  protected readonly vendors = signal<Vendor[]>([]);
+  protected readonly parties = signal<CashbookParty[]>([]);
   protected readonly loading = signal(true);
   protected readonly loadingAccounts = signal(true);
   protected readonly saving = signal(false);
@@ -51,7 +46,6 @@ export class Cashbook implements OnInit {
   protected readonly pageSize = signal(20);
   protected readonly totalElements = signal(0);
   protected readonly totalPages = signal(0);
-  private suppressPartyReset = false;
   private readonly search$ = new Subject<void>();
 
   protected readonly filters = this.formBuilder.group({
@@ -71,13 +65,6 @@ export class Cashbook implements OnInit {
   });
 
   constructor() {
-    this.form.controls.transactionType.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
-      if (this.suppressPartyReset) {
-        return;
-      }
-      this.form.controls.fromTo.setValue(null);
-    });
-
     this.filters.controls.fromTo.valueChanges
       .pipe(
         debounceTime(250),
@@ -111,13 +98,9 @@ export class Cashbook implements OnInit {
         this.loadingAccounts.set(false);
       },
     });
-    this.customersApi.getCustomers().subscribe({
-      next: (customers) => this.customers.set(customers),
-      error: () => this.error.set('Could not load customers.'),
-    });
-    this.vendorsApi.getVendors().subscribe({
-      next: (vendors) => this.vendors.set(vendors),
-      error: () => this.error.set('Could not load vendors.'),
+    this.cashbooksApi.getParties().subscribe({
+      next: (parties) => this.parties.set(parties),
+      error: () => this.error.set('Could not load parties.'),
     });
   }
 
@@ -130,19 +113,14 @@ export class Cashbook implements OnInit {
   }
 
   protected partyOptions(): PartyOption[] {
-    const parties =
-      this.form.controls.transactionType.value === 'payment'
-        ? this.vendors().map((vendor) => ({
-            value: `vendor:${vendor.vendorId}`,
-            label: vendor.name,
-            partyId: vendor.vendorId,
-          }))
-        : this.customers().map((customer) => ({
-            value: `customer:${customer.customerId}`,
-            label: customer.name,
-            partyId: customer.customerId,
-          }));
-    return [...parties, { value: 'other', label: 'Other', partyId: null }];
+    const parties = this.parties().map((party) => ({
+      value: `${party.source}:${party.id}`,
+      label: `${party.name} (${party.partyType})`,
+      name: party.name,
+      partyId: party.id,
+      source: party.source,
+    }));
+    return [...parties, { value: 'other', label: 'Other', name: 'Other', partyId: null, source: null }];
   }
 
   protected openForm(): void {
@@ -162,24 +140,16 @@ export class Cashbook implements OnInit {
 
   protected edit(entry: CashbookEntry): void {
     const transactionType = entry.transactionType.toLowerCase() === 'payment' ? 'payment' : 'receipt';
-    const fromTo =
-      entry.partyId == null
-        ? 'other'
-        : transactionType === 'payment'
-          ? `vendor:${entry.partyId}`
-          : `customer:${entry.partyId}`;
     this.editingId.set(entry.id);
     this.pendingDeleteId.set(null);
-    this.suppressPartyReset = true;
     this.form.reset({
       date: entry.date.slice(0, 10),
       transactionType,
       accountId: entry.accountId,
-      fromTo,
+      fromTo: this.partyValue(entry),
       amount: entry.amount,
       remark: entry.remark,
     });
-    this.suppressPartyReset = false;
     this.error.set(null);
     this.showForm.set(true);
   }
@@ -234,8 +204,9 @@ export class Cashbook implements OnInit {
       date: value.date ?? '',
       transactionType: value.transactionType ?? 'receipt',
       accountId: Number(value.accountId),
-      fromTo: party.partyId === null ? 'Other' : party.label,
+      fromTo: party.partyId === null ? 'Other' : party.name,
       partyId: party.partyId,
+      partySource: party.source,
       amount: Number(value.amount),
       remark: value.remark?.trim() ?? '',
     };
@@ -358,6 +329,19 @@ export class Cashbook implements OnInit {
       this.page.set(page.number);
     }
     this.loading.set(false);
+  }
+
+  private partyValue(entry: CashbookEntry): string {
+    if (entry.partyId == null) {
+      return 'other';
+    }
+    const source =
+      entry.partySource ?? (entry.transactionType.toLowerCase() === 'payment' ? 'vendor' : 'customer');
+    const exact = `${source}:${entry.partyId}`;
+    if (this.partyOptions().some((party) => party.value === exact)) {
+      return exact;
+    }
+    return this.partyOptions().find((party) => party.name === entry.fromTo)?.value ?? 'other';
   }
 
   private today(): string {

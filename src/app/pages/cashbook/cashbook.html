@@ -32,9 +32,7 @@
         <label>
           From / to
           <select formControlName="fromTo">
-            <option [ngValue]="null">
-              {{ form.controls.transactionType.value === 'payment' ? 'Select a vendor' : 'Select a customer' }}
-            </option>
+            <option [ngValue]="null">Select a party</option>
             @for (party of partyOptions(); track party.value) {
               <option [value]="party.value">{{ party.label }}</option>
             }

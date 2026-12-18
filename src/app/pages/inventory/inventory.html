@@ -1,10 +1,20 @@
 <section class="page">
+  @if (!loading() && !error()) {
+    <div class="filter-wrap">
+      <label class="filter">
+        <input type="search" placeholder="Search Here.." [formControl]="filter" autocomplete="off" />
+      </label>
+    </div>
+  }
+
   @if (loading()) {
     <p class="status">Loading inventory…</p>
   } @else if (error()) {
     <p class="status status--error">{{ error() }}</p>
   } @else if (items().length === 0) {
     <p class="status">No stock items yet.</p>
+  } @else if (visibleItems().length === 0) {
+    <p class="status">No stock items match this name.</p>
   } @else {
     <div class="table-wrap">
       <table>
@@ -17,7 +27,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (item of items(); track item.id) {
+          @for (item of visibleItems(); track item.id) {
             <tr>
               <td>{{ item.productName }}</td>
               <td>{{ item.unit }}</td>
