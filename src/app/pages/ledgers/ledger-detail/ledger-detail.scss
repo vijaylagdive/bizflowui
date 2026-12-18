@@ -12,6 +12,102 @@
   text-decoration: none;
 }
 
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 860px;
+  padding: 1rem;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem 1rem;
+}
+
+.span {
+  grid-column: 1 / -1;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: #475569;
+}
+
+.form input,
+.form select {
+  width: 100%;
+  height: 2.4rem;
+  padding: 0 0.7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-weight: 450;
+}
+
+.form input[readonly] {
+  background: #f8fafc;
+  color: #334155;
+}
+
+.form input:focus,
+.form select:focus {
+  outline: 2px solid #bfdbfe;
+  border-color: #2563eb;
+}
+
+.form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.button {
+  height: 2.5rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #1d4ed8;
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.button--ghost {
+  background: #fff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.hint {
+  margin: 0;
+  color: #b91c1c;
+}
+
 .heading {
   display: flex;
   align-items: baseline;
@@ -187,5 +283,9 @@ tbody tr.row--payment .type {
 @media (max-width: 800px) {
   .page {
     padding: 1rem;
+  }
+
+  .fields {
+    grid-template-columns: 1fr;
   }
 }

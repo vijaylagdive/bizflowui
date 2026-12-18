@@ -1,6 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { VendorLedgerService } from '../vendor-ledger/vendor-ledger.service';
 import { CustomerLedgerService } from '../customer-ledger/customer-ledger.service';
@@ -14,7 +15,7 @@ interface PartyRow {
 
 @Component({
   selector: 'app-ledger-parties',
-  imports: [DecimalPipe, RouterLink],
+  imports: [DecimalPipe, RouterLink, ReactiveFormsModule],
   templateUrl: './ledger-parties.html',
   styleUrl: './ledger-parties.scss',
 })
@@ -28,9 +29,18 @@ export class LedgerParties {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly downloadOpen = signal(false);
+  protected readonly filter = new FormControl('', { nonNullable: true });
+  protected readonly query = signal('');
   protected readonly totalAmount = computed(() =>
     this.parties().reduce((sum, row) => sum + Number(row.currentBalance || 0), 0),
   );
+  protected readonly visibleParties = computed(() => {
+    const name = this.query().trim().toLowerCase();
+    if (!name) {
+      return this.parties();
+    }
+    return this.parties().filter((row) => row.name.toLowerCase().includes(name));
+  });
   private loadId = 0;
 
   constructor() {
@@ -38,7 +48,13 @@ export class LedgerParties {
       const party = data['party'] === 'customer' ? 'customer' : 'vendor';
       this.party.set(party);
       this.downloadOpen.set(false);
+      this.query.set('');
+      this.filter.setValue('', { emitEvent: false });
       this.load(party);
+    });
+
+    this.filter.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => {
+      this.query.set(value);
     });
   }
 
@@ -52,7 +68,7 @@ export class LedgerParties {
     const nameHeader = vendor ? 'Vendor Name' : 'Customer Name';
     const amountHeader = vendor ? 'Payable' : 'Receivable';
     const filename = vendor ? 'vendor-ledgers' : 'customer-ledgers';
-    const rows = this.parties().map((row) => ({
+    const rows = this.visibleParties().map((row) => ({
       name: row.name,
       amount: Number(row.currentBalance || 0),
     }));

@@ -16,6 +16,11 @@
   border-radius: 0.75rem;
 }
 
+.filter-wrap {
+  display: flex;
+  justify-content: end;
+}
+
 .summary__text {
   display: flex;
   flex-direction: column;
@@ -102,6 +107,32 @@
   font-size: 1.35rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: min(100%, 18rem);
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: #475569;
+}
+
+.filter input {
+  height: 2.4rem;
+  padding: 0 0.7rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-weight: 450;
+}
+
+.filter input:focus {
+  outline: 2px solid #bfdbfe;
+  border-color: #2563eb;
 }
 
 .status {

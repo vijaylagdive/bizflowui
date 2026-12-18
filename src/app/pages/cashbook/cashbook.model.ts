@@ -11,6 +11,10 @@ export interface CashbookEntry {
   remark: string;
 }
 
+export interface CashbookBalance {
+  availableCash: number;
+}
+
 export interface CreateCashbookRequest {
   date: string;
   transactionType: string;

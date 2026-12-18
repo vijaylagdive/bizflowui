@@ -30,15 +30,29 @@
     </div>
   }
 
+  @if (!loading() && !error()) {
+    <div class="filter-wrap">
+      <label class="filter">
+        <input type="search" placeholder="Search Here.." [formControl]="filter" autocomplete="off" />
+      </label>
+    </div>
+  }
+
   @if (loading()) {
     <p class="status">Loading {{ party() === 'vendor' ? 'vendors' : 'customers' }}…</p>
   } @else if (error()) {
     <p class="status status--error">{{ error() }}</p>
-  } @else if (parties().length === 0) {
-    <p class="status">No {{ party() === 'vendor' ? 'vendors' : 'customers' }} yet.</p>
+  } @else if (visibleParties().length === 0) {
+    <p class="status">
+      {{
+        query().trim()
+          ? 'No ' + (party() === 'vendor' ? 'vendors' : 'customers') + ' match this name.'
+          : 'No ' + (party() === 'vendor' ? 'vendors' : 'customers') + ' yet.'
+      }}
+    </p>
   } @else {
     <ul class="parties">
-      @for (row of parties(); track row.id) {
+      @for (row of visibleParties(); track row.id) {
         <li class="party">
           <p class="party__name">{{ row.name }}</p>
           <p class="balance">{{ row.currentBalance | number: '1.2-2' }}</p>

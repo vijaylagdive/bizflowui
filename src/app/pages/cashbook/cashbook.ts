@@ -36,6 +36,7 @@ export class Cashbook implements OnInit {
   private readonly range = monthToDate();
 
   protected readonly entries = signal<CashbookEntry[]>([]);
+  protected readonly availableCash = signal(0);
   protected readonly accounts = signal<Account[]>([]);
   protected readonly customers = signal<Customer[]>([]);
   protected readonly vendors = signal<Vendor[]>([]);
@@ -98,6 +99,7 @@ export class Cashbook implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadAvailableCash();
     this.loadEntries();
     this.accountsApi.getAccounts().subscribe({
       next: (accounts) => {
@@ -205,6 +207,7 @@ export class Cashbook implements OnInit {
         }
         this.pendingDeleteId.set(null);
         this.saving.set(false);
+        this.loadAvailableCash();
         this.loadEntries();
       },
       error: (error: HttpErrorResponse) => {
@@ -250,6 +253,7 @@ export class Cashbook implements OnInit {
         if (editingId === null) {
           this.page.set(0);
         }
+        this.loadAvailableCash();
         this.loadEntries();
       },
       error: (error: HttpErrorResponse) => {
@@ -307,6 +311,13 @@ export class Cashbook implements OnInit {
 
   private loadEntries(): void {
     this.search$.next();
+  }
+
+  private loadAvailableCash(): void {
+    this.cashbooksApi.getAvailableCash().subscribe({
+      next: (balance) => this.availableCash.set(Number(balance.availableCash || 0)),
+      error: () => this.error.set('Could not load available cash.'),
+    });
   }
 
   private fetchPage(allowStepBack: boolean): Observable<PageResult<CashbookEntry>> {
